@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>假条管理</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#b91c1c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="假条管理">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<header>
+  <h1>假条管理</h1>
+  <p>宣传部 · 干活攒假条 · 到点抢名额</p>
+</header>
+<div id="banner" class="banner">正在加载…</div>
+
+<div class="switcher">
+  <button id="tab-member" onclick="switchView('member')">成员端</button>
+  <button id="tab-grab" onclick="switchView('grab')">抢假条</button>
+  <button id="tab-admin" onclick="switchView('admin')">管理员端 <span id="pending-badge" class="badge" style="display:none"></span></button>
+</div>
+
+<main>
+  <!-- ============ 成员端 ============ -->
+  <div id="view-member">
+    <div class="card">
+      <div class="row">
+        <button id="auth-tab-login" onclick="switchAuth('login')">登录</button>
+        <button id="auth-tab-register" class="secondary" onclick="switchAuth('register')">注册</button>
+      </div>
+      <div id="login-box">
+        <h2>我是</h2>
+        <div id="identity-box"></div>
+        <p class="muted">没有名字？点上面“注册”先加名字。</p>
+      </div>
+      <div id="self-add-box" style="display:none">
+        <h3>注册：自己加名字</h3>
+        <label>名字</label>
+        <input id="new-name" placeholder="比如：集电25101朱天硕">
+        <label>自己设一个密码（至少 4 位，以后选名字要输）</label>
+        <input id="new-password" type="password" placeholder="至少 4 位">
+        <label>再输一次密码</label>
+        <input id="new-password2" type="password" placeholder="再输一次">
+        <button onclick="selfAddMember()">加名字</button>
+        <p class="muted">名字不能重复。加完自动选成“我”。密码只有你自己知道，忘了找管理员重置。</p>
+      </div>
+    </div>
+
+    <div class="card" id="my-balance-card" style="display:none">
+      <div class="balance-label">我现在有假条</div>
+      <div class="balance" id="my-balance">0</div>
+      <div class="balance-label">张</div>
+      <div class="row">
+        <button class="secondary" onclick="changeMyPassword()">改我的密码</button>
+        <button class="secondary" onclick="logoutIdentity()">退出这个身份</button>
+      </div>
+    </div>
+
+    <div class="card" id="report-card" style="display:none">
+      <h2>申报干活</h2>
+      <p class="muted">申报后要管理员同意才到账，余额先不变。</p>
+      <label>干了哪个活</label>
+      <select id="report-type" onchange="onReportTypeChange()">
+        <option value="zhixqin">执勤（2 张）</option>
+        <option value="paishe">拍摄出勤（2 张）</option>
+        <option value="bangmang">帮忙干活（自己选几张）</option>
+      </select>
+      <div id="bangmang-amount-box" style="display:none">
+        <label>申报几张（1-5 张）</label>
+        <select id="bangmang-amount">
+          <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+      </div>
+      <button onclick="submitReport()">提交申报</button>
+    </div>
+
+    <div class="card" id="my-reports-card" style="display:none">
+      <h2>我的申报</h2>
+      <div id="my-reports"></div>
+    </div>
+
+    <div class="card" id="my-ledger-card" style="display:none">
+      <h2>我的假条流水</h2>
+      <p class="muted">只能看到自己的，别人的看不到。</p>
+      <div id="my-ledger"></div>
+    </div>
+
+  </div>
+
+  <!-- ============ 抢假条（单独一页） ============ -->
+  <div id="view-grab" style="display:none">
+    <div class="card">
+      <h2>抢当天假条</h2>
+      <p class="muted">到点才开放，有存假条才能抢，抢到当场用掉 1 张。没登录先去成员端登录。</p>
+      <div id="slots-list"></div>
+    </div>
+  </div>
+
+  <!-- ============ 管理员端 ============ -->
+  <div id="view-admin" style="display:none">
+    <div class="card" id="admin-gate">
+      <h2>管理员入口</h2>
+      <p class="muted">进管理员端要输密码，初始密码是 123456，进去后马上改掉。</p>
+      <label>管理员密码</label>
+      <input id="admin-password" type="password" placeholder="输管理员密码">
+      <button onclick="enterAdmin()">进入管理员端</button>
+    </div>
+
+    <div id="admin-panel" style="display:none">
+      <div class="card">
+        <h2>管理员后台</h2>
+        <div class="row">
+          <button class="secondary" onclick="lockAdmin()">锁定管理员端</button>
+          <button class="secondary" onclick="switchView('member')">切回成员端</button>
+        </div>
+        <h3>修改管理员密码</h3>
+        <label>现在的密码</label>
+        <input id="admin-old" type="password">
+        <label>新密码（至少 4 位）</label>
+        <input id="admin-new" type="password">
+        <label>再输一次新密码</label>
+        <input id="admin-new2" type="password">
+        <button onclick="changeAdminPassword()">改密码</button>
+      </div>
+
+      <div class="card">
+        <h2>审批干活申报 <span id="pending-count"></span></h2>
+        <div id="pending-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>开抢场次</h2>
+        <label>日期</label>
+        <input id="slot-date" type="date">
+        <label>名额（几张）</label>
+        <input id="slot-quota" type="number" min="1" value="5">
+        <label>开放时间</label>
+        <input id="slot-time" type="time" value="12:00">
+        <button onclick="createSlot()">开一场</button>
+        <div id="admin-slots"></div>
+      </div>
+
+      <div class="card">
+        <h2>成员管理</h2>
+        <label>名字</label>
+        <input id="admin-new-name" placeholder="名字">
+        <label>初始密码（至少 4 位）</label>
+        <input id="admin-new-password" type="password" placeholder="至少 4 位">
+        <button onclick="adminAddMember()">添加成员</button>
+        <div id="admin-members"></div>
+      </div>
+
+      <div class="card">
+        <h2>手动调整余额</h2>
+        <label>成员</label>
+        <select id="adjust-member"></select>
+        <label>调几张（正数加，负数减，比如 -1）</label>
+        <input id="adjust-amount" type="number" value="1">
+        <label>原因（必须写，留痕）</label>
+        <input id="adjust-reason" placeholder="比如：补登执勤">
+        <button onclick="adjustBalance()">调整</button>
+      </div>
+
+      <div class="card">
+        <h2>全部余额</h2>
+        <div id="all-balances"></div>
+      </div>
+
+      <div class="card">
+        <h2>全部流水</h2>
+        <div id="all-ledger"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="popup" class="popup-overlay" style="display:none" onclick="if(event.target===this) closePopup()">
+  <div class="popup-card">
+    <div id="popup-text"></div>
+    <button onclick="closePopup()">知道了</button>
+  </div>
+</div>
+<script src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
