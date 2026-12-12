@@ -12,9 +12,9 @@
 
 window.JIATIAO_CONFIG = {
   // 例子：https://abcdefghijklm.supabase.co
-  SUPABASE_URL: "",
+  SUPABASE_URL: "https://wdzgmtayvdxgqfdgdfgl.supabase.co",
   // 例子：eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIs...
-  SUPABASE_ANON_KEY: ""
+  SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndkemdtdGF5dmR4Z3FmZGdkZmdsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNTM1MzUsImV4cCI6MjExMjYyOTUzNX0.2q_Afi08Ptg2bmOWa9cqY2H3VZTAXsTT0TK5I5bP-jc"
 };
 
 // 如果上面两个都还是空的，网站会显示“未接数据库，仅本机可用”，
