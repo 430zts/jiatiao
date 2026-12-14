@@ -245,14 +245,16 @@ async function changeMyPassword() {
 
 // ---------- 申报干活 ----------
 function onReportTypeChange() {
-  $('bangmang-amount-box').style.display = $('report-type').value === 'bangmang' ? '' : 'none';
+  const isBangmang = $('report-type').value === 'bangmang';
+  $('bangmang-amount-box').style.display = isBangmang ? '' : 'none';
+  $('report-note-box').style.display = isBangmang ? '' : 'none';
 }
 async function submitReport() {
   const m = me(); if (!m) return alert('先选身份');
   const type = $('report-type').value;
   const amount = type === 'bangmang' ? parseInt($('bangmang-amount').value, 10) : WORK_TYPES[type].amount;
-  const note = $('report-note').value.trim();
-  if (!note) return alert('申报理由必须写，干了什么写清楚');
+  const note = type === 'bangmang' ? $('report-note').value.trim() : '';
+  if (type === 'bangmang' && !note) return alert('申报理由必须写，干了什么写清楚');
   const row = { id: uid(), member_id: m.id, member_name: m.name, type, amount, status: 'pending', reason: '', note, created_at: new Date().toISOString() };
   await dbInsert('work_reports', row);
   $('report-note').value = '';
@@ -511,6 +513,7 @@ function renderAll() {
 
 window.addEventListener('DOMContentLoaded', async () => {
   $('tab-member').classList.add('active');
+  onReportTypeChange();
   await loadAll();
   renderAll();
   setInterval(updateCountdowns, 1000);
